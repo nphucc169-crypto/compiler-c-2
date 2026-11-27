@@ -1,0 +1,498 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPP Studio — Online C++ IDE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0d12;--panel:#11151d;--panel2:#0e1219;--line:#252c38;--text:#e8edf5;--muted:#8d98aa;--accent:#6d8cff;--green:#20c997;--red:#ff647c;--editor:#0b0e14;--font:15px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;height:100vh;overflow:hidden}
+button,select,input{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#171d28;color:var(--text);border-radius:9px;padding:9px 13px;font-weight:600;transition:.18s}
+button:hover{border-color:#667da8;background:#202a3a}
+button:disabled{opacity:.55;cursor:wait}
+.topbar{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line);background:#0d1016}
+.brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:800;letter-spacing:-.6px}
+.logo{width:35px;height:35px;border-radius:10px;background:linear-gradient(135deg,#7595ff,#5369d9);display:grid;place-items:center;color:white;font:700 15px 'JetBrains Mono'}
+.brand small{display:block;font-size:10px;color:var(--muted);font-weight:600;letter-spacing:1.3px;margin-top:2px}
+.actions{display:flex;align-items:center;gap:9px}
+.run{background:#16a879;border-color:#16a879;color:#fff;padding:10px 19px}
+.run:hover{background:#118d66}
+.run .play{margin-right:6px}
+select,.field{background:#171d28;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 11px;outline:none}
+.layout{height:calc(100vh - 66px);display:grid;grid-template-columns:minmax(400px,1.55fr) minmax(320px,1fr)}
+.left{min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.toolbar{height:52px;display:flex;align-items:center;gap:10px;padding:0 15px;border-bottom:1px solid var(--line);background:var(--panel)}
+.filetab{font-size:13px;font-weight:600;color:#dce5f6}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#69a7ff;margin-right:8px}
+.editor-wrap{position:relative;flex:1;min-height:0;background:var(--editor);display:flex;overflow:hidden}
+#lineNumbers{width:52px;flex:none;padding:17px 12px 20px 0;text-align:right;color:#647086;font:var(--font)/1.65 'JetBrains Mono',monospace;white-space:pre;overflow:hidden;user-select:none;border-right:1px solid #1c2430}
+#code{flex:1;resize:none;border:0;outline:0;padding:17px 18px;background:transparent;color:var(--text);font:var(--font)/1.65 'JetBrains Mono',monospace;tab-size:4;white-space:pre;overflow:auto;caret-color:#9bb0ff}
+#code::selection{background:#415b9a88}
+.right{display:flex;flex-direction:column;min-width:0;background:var(--panel2)}
+.panel-head{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line);font-weight:700;font-size:13px}
+.panel-tabs{display:flex;gap:18px;align-items:center}
+.tab{color:var(--muted);cursor:pointer;padding:17px 0 15px;border-bottom:2px solid transparent}
+.tab.active{color:var(--text);border-color:var(--accent)}
+.status{font-size:11px;color:var(--muted);font-weight:500}
+.output{padding:18px;overflow:auto;flex:1;font:13px/1.7 'JetBrains Mono',monospace;white-space:pre-wrap;word-break:break-word;color:#d8e1ef}
+.output.empty{display:grid;place-items:center;color:#687487;font:14px Inter,sans-serif}
+.output .placeholder{text-align:center}
+.terminal-icon{font-size:30px;margin-bottom:12px;color:#7184aa}
+.input-area{border-top:1px solid var(--line);padding:12px 15px;background:#10151d}
+.input-area label{display:block;color:var(--muted);font-size:11px;font-weight:700;margin-bottom:7px;letter-spacing:.5px}
+#stdin{width:100%;height:70px;resize:vertical;background:#0b0f16;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px;font:12px/1.5 'JetBrains Mono';outline:none}
+.bottom{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);background:#0d1016}
+.status-left{display:flex;gap:8px;align-items:center}
+.status-led{width:7px;height:7px;background:var(--green);border-radius:50%}
+.settings{display:flex;gap:8px;align-items:center}
+.settings label{font-size:11px;color:var(--muted)}
+#message{color:var(--muted)}
+.error{color:#ff8495!important}
+.success{color:#5de0b0!important}
+
+/* CUSTOM BACKGROUND */
+.editor-wrap,.right{position:relative;isolation:isolate}
+.editor-wrap::before,.right::before{content:"";position:absolute;inset:0;z-index:-2;background-image:var(--custom-bg);background-size:var(--custom-bg-fit,cover);background-position:center;background-repeat:var(--custom-bg-repeat,no-repeat);filter:blur(var(--custom-bg-blur,0px));transform:scale(1.025);pointer-events:none}
+.editor-wrap::after,.right::after{content:"";position:absolute;inset:0;z-index:-1;background:rgba(5,8,14,var(--custom-bg-dark,.72));pointer-events:none}
+#code{background:transparent}
+
+/* BACKGROUND SETTINGS */
+.bg-modal{display:none;position:fixed;inset:0;z-index:50;background:#000a;align-items:center;justify-content:center;padding:18px}
+.bg-modal.open{display:flex}
+.bg-card{width:min(440px,100%);background:#151b26;color:#e8edf5;border:1px solid #344054;border-radius:14px;padding:18px;box-shadow:0 20px 70px #0009}
+.bg-card-head{display:flex;align-items:center;justify-content:space-between;font-size:16px}
+.bg-card p{color:#aab5c6;font-size:12px;line-height:1.6}
+.bg-actions,.bg-url-row{display:flex;gap:8px;flex-wrap:wrap}
+.bg-url-row .field{flex:1;min-width:0}
+.bg-label{display:block;margin:15px 0 7px;color:#c5cede;font-size:12px;font-weight:600}
+.bg-card input[type=range]{width:100%;accent-color:#718cff}
+.bg-card select{width:100%}
+.bg-note{margin-top:15px;padding:10px;border-radius:8px;background:#202a3a;color:#aebbd0;font-size:11px}
+@media(max-width:850px){
+body{height:auto;min-height:100vh;overflow:auto}
+.topbar{height:auto;min-height:64px;flex-wrap:wrap;gap:12px;padding:12px}
+.actions{flex-wrap:wrap}
+.layout{height:auto;min-height:calc(100vh - 66px);grid-template-columns:1fr}
+.left{height:58vh;border-right:0;border-bottom:1px solid var(--line)}
+.right{min-height:42vh}
+.editor-wrap{min-height:300px}
+}
+</style>
+</head>
+
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">&lt;/&gt;</div>
+    <div>CPP STUDIO<small>ONLINE C++ COMPILER</small></div>
+  </div>
+  <div class="actions">
+    <select id="standard" aria-label="C++ standard">
+      <option value="gnu++17">C++17</option>
+      <option value="gnu++20">C++20</option>
+      <option value="gnu++14">C++14</option>
+      <option value="gnu++11">C++11</option>
+    </select>
+    <button class="run" id="runBtn"><span class="play">▶</span>Run Code</button>
+    <button id="clearBtn">Clear output</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="left">
+    <div class="toolbar">
+      <div class="filetab"><span class="dot"></span>main.cpp</div>
+      <div style="margin-left:auto" class="settings">
+        <label for="theme">Giao diện</label>
+        <select id="theme">
+          <option value="midnight">Midnight</option>
+          <option value="darker">Pure Black</option>
+          <option value="slate">Slate</option>
+          <option value="light">Light</option>
+        </select>
+        <label for="fontSize">Cỡ chữ</label>
+        <select id="fontSize">
+          <option>13</option><option selected>15</option><option>17</option><option>19</option><option>21</option>
+        </select>
+        <button type="button" id="bgButton" title="Chọn hình nền">🖼 Hình nền</button>
+        <input type="file" id="bgFile" accept="image/*" hidden>
+      </div>
+    </div>
+
+    <div class="editor-wrap">
+      <div id="lineNumbers">1</div>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="C++ code editor">#include <iostream>
+using namespace std;
+
+int main() {
+    cout << "Hello, C++!" << endl;
+    return 0;
+}</textarea>
+    </div>
+
+    <div class="bottom">
+      <div class="status-left">
+        <span class="status-led"></span>
+        <span id="message">Sẵn sàng</span>
+      </div>
+      <span>UTF-8 • C++</span>
+    </div>
+  </section>
+
+  <section class="right">
+    <div class="panel-head">
+      <div class="panel-tabs"><span class="tab active">Console</span></div>
+      <span class="status" id="runStatus">Chưa chạy</span>
+    </div>
+    <div class="output empty" id="output">
+      <div class="placeholder">
+        <div class="terminal-icon">›_</div>
+        <strong>Console output</strong>
+        <div style="margin-top:7px">Nhấn Run Code để biên dịch và chạy chương trình</div>
+      </div>
+    </div>
+    <div class="input-area">
+      <label for="stdin">INPUT (STDIN) — dữ liệu nhập cho chương trình</label>
+      <textarea id="stdin" placeholder="Nhập dữ liệu đầu vào tại đây..."></textarea>
+    </div>
+  </section>
+</main>
+
+<!-- BACKGROUND SETTINGS -->
+<div id="bgModal" class="bg-modal" aria-hidden="true">
+  <div class="bg-card">
+    <div class="bg-card-head">
+      <strong>Tùy chỉnh hình nền</strong>
+      <button type="button" id="closeBg" aria-label="Đóng">✕</button>
+    </div>
+    <p>Chọn ảnh từ máy tính hoặc dán đường dẫn ảnh để đặt làm nền cho khu vực soạn code.</p>
+    <div class="bg-actions">
+      <button type="button" id="chooseBg">Chọn ảnh từ máy tính</button>
+      <button type="button" id="removeBg">Xóa hình nền</button>
+    </div>
+    <label class="bg-label" for="bgUrl">Hoặc dán URL hình ảnh</label>
+    <div class="bg-url-row">
+      <input id="bgUrl" class="field" type="url" placeholder="https://.../background.jpg">
+      <button type="button" id="applyBgUrl">Áp dụng</button>
+    </div>
+    <label class="bg-label" for="bgOpacity">Độ tối phủ lên ảnh: <span id="opacityValue">72%</span></label>
+    <input id="bgOpacity" type="range" min="10" max="95" value="72">
+    <label class="bg-label" for="bgBlur">Độ làm mờ: <span id="blurValue">0px</span></label>
+    <input id="bgBlur" type="range" min="0" max="12" value="0">
+    <label class="bg-label" for="bgFit">Cách hiển thị ảnh</label>
+    <select id="bgFit" class="field">
+      <option value="cover">Phủ kín</option>
+      <option value="contain">Hiện toàn bộ ảnh</option>
+      <option value="repeat">Lặp lại ảnh</option>
+    </select>
+    <div class="bg-note">Mẹo: chọn ảnh tối hoặc tăng độ tối phủ để code dễ đọc hơn.</div>
+  </div>
+</div>
+
+<script>
+const code=document.getElementById('code');
+const nums=document.getElementById('lineNumbers');
+const output=document.getElementById('output');
+
+function updateLines(){
+ const count=code.value.split('\n').length;
+ nums.textContent=Array.from({length:count},(_,i)=>i+1).join('\n');
+ nums.scrollTop=code.scrollTop;
+}
+
+code.addEventListener('input',updateLines);
+code.addEventListener('scroll',()=>nums.scrollTop=code.scrollTop);
+
+code.addEventListener('keydown',e=>{
+ if(e.key==='Tab'){
+  e.preventDefault();
+  const a=code.selectionStart,b=code.selectionEnd;
+  code.setRangeText('    ',a,b,'end');
+  updateLines();
+ }
+ if(e.key==='Enter'){
+  const p=code.selectionStart;
+  const line=code.value.slice(0,p).split('\n').pop();
+  const indent=(line.match(/^\s*/)||[''])[0]+(line.trim().endsWith('{')?'    ':'');
+  e.preventDefault();
+  code.setRangeText('\n'+indent,p,code.selectionEnd,'end');
+  updateLines();
+ }
+});
+
+document.getElementById('fontSize').addEventListener('change',e=>{
+ document.documentElement.style.setProperty('--font',e.target.value+'px');
+});
+
+/* THEME */
+const themes={
+ midnight:{'--bg':'#0b0d12','--panel':'#11151d','--panel2':'#0e1219','--line':'#252c38','--text':'#e8edf5','--muted':'#8d98aa','--editor':'#0b0e14'},
+ darker:{'--bg':'#050505','--panel':'#0b0b0b','--panel2':'#080808','--line':'#242424','--text':'#f2f2f2','--muted':'#999','--editor':'#000'},
+ slate:{'--bg':'#111827','--panel':'#1e293b','--panel2':'#172235','--line':'#334155','--text':'#e2e8f0','--muted':'#94a3b8','--editor':'#111c2d'},
+ light:{'--bg':'#e9edf4','--panel':'#fff','--panel2':'#f7f9fc','--line':'#d5dce7','--text':'#172033','--muted':'#657187','--editor':'#fff'}
+};
+
+document.getElementById('theme').addEventListener('change',e=>{
+ for(const [k,v] of Object.entries(themes[e.target.value])){
+  document.documentElement.style.setProperty(k,v);
+ }
+});
+
+/* CLEAR OUTPUT */
+document.getElementById('clearBtn').onclick=()=>{
+ output.textContent='';
+ output.className='output empty';
+ output.innerHTML='<div class="placeholder"><div class="terminal-icon">›_</div><strong>Console output</strong><div style="margin-top:7px">Output đã được xóa</div></div>';
+ document.getElementById('runStatus').textContent='Đã xóa';
+};
+
+/* C++ COMPILER — WANDBOX API */
+document.getElementById('runBtn').onclick=async()=>{
+ const btn=document.getElementById('runBtn');
+ const msg=document.getElementById('message');
+ const status=document.getElementById('runStatus');
+
+ const standards={
+  'gnu++11':'warning,gnu++11',
+  'gnu++14':'warning,gnu++14',
+  'gnu++17':'warning,gnu++17',
+  'gnu++20':'warning,gnu++20'
+ };
+
+ btn.disabled=true;
+ btn.innerHTML='Đang chạy...';
+ msg.textContent='Đang gửi mã đến Wandbox';
+ status.textContent='Đang biên dịch';
+ output.className='output';
+ output.textContent='Đang biên dịch và chạy chương trình...';
+
+ try{
+  const selected=document.getElementById('standard').value;
+
+  const payload={
+   compiler:'gcc-head',
+   code:code.value,
+   options:standards[selected]||'warning,gnu++17',
+   stdin:document.getElementById('stdin').value,
+   save:false
+  };
+
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),45000);
+
+  let res;
+
+  try{
+   res=await fetch('https://wandbox.org/api/compile.json',{
+    method:'POST',
+    headers:{
+     'Content-Type':'application/json',
+     'Accept':'application/json'
+    },
+    body:JSON.stringify(payload),
+    signal:controller.signal
+   });
+  }finally{
+   clearTimeout(timer);
+  }
+
+  const raw=await res.text();
+  let data;
+
+  try{
+   data=JSON.parse(raw);
+  }catch{
+   throw new Error('Máy chủ trả dữ liệu không hợp lệ (HTTP '+res.status+').');
+  }
+
+  if(!res.ok){
+   throw new Error(data.message||'HTTP '+res.status);
+  }
+
+  let result='';
+
+  if(data.compiler_error){
+   result+='[LỖI BIÊN DỊCH]\n'+data.compiler_error+'\n';
+  }
+
+  if(data.compiler_message&&!data.compiler_error){
+   result+='[THÔNG BÁO BIÊN DỊCH]\n'+data.compiler_message+'\n';
+  }
+
+  if(data.program_output){
+   result+='[KẾT QUẢ]\n'+data.program_output;
+  }
+
+  if(data.program_error){
+   result+='\n[STDERR]\n'+data.program_error;
+  }
+
+  if(data.program_message&&!data.program_output){
+   result+='\n'+data.program_message;
+  }
+
+  if(!result.trim()){
+   result='Chương trình đã chạy nhưng không có output.';
+  }
+
+  output.textContent=result;
+
+  const ok=String(data.status)==='0';
+  status.textContent=ok?'Hoàn tất':'Có lỗi';
+  msg.textContent=ok?'Chạy thành công':'Biên dịch hoặc chạy có lỗi';
+  msg.className=ok?'success':'error';
+
+ }catch(err){
+
+  let reason=err.message||'Lỗi không xác định';
+
+  if(err.name==='AbortError'){
+   reason='Máy chủ biên dịch phản hồi quá lâu. Hãy thử lại.';
+  }
+
+  output.textContent=
+   'KHÔNG THỂ BIÊN DỊCH C++\n\n'+reason+
+   '\n\nKiểm tra Internet hoặc thử lại sau. Nếu trình duyệt báo Failed to fetch/CORS, máy chủ API có thể đang không truy cập được.';
+
+  status.textContent='Lỗi kết nối';
+  msg.textContent='Không kết nối được compiler';
+  msg.className='error';
+
+ }finally{
+  btn.disabled=false;
+  btn.innerHTML='<span class="play">▶</span>Run Code';
+ }
+};
+
+/* BACKGROUND IMAGE CONTROLS */
+const bgModal=document.getElementById('bgModal');
+const bgFile=document.getElementById('bgFile');
+const bgOpacity=document.getElementById('bgOpacity');
+const bgBlur=document.getElementById('bgBlur');
+
+let currentBgObjectUrl=null;
+
+function openBg(){
+ bgModal.classList.add('open');
+ bgModal.setAttribute('aria-hidden','false');
+}
+
+function closeBg(){
+ bgModal.classList.remove('open');
+ bgModal.setAttribute('aria-hidden','true');
+}
+
+function setBackground(url){
+ document.documentElement.style.setProperty(
+  '--custom-bg',
+  url?'url("'+url.replace(/["\\]/g,'')+'")':'none'
+ );
+
+ document.documentElement.style.setProperty(
+  '--custom-bg-dark',
+  String(Number(bgOpacity.value)/100)
+ );
+
+ document.documentElement.style.setProperty(
+  '--custom-bg-blur',
+  bgBlur.value+'px'
+ );
+
+ const fit=document.getElementById('bgFit').value;
+
+ document.documentElement.style.setProperty(
+  '--custom-bg-fit',
+  fit==='repeat'?'auto':fit
+ );
+
+ document.documentElement.style.setProperty(
+  '--custom-bg-repeat',
+  fit==='repeat'?'repeat':'no-repeat'
+ );
+}
+
+document.getElementById('bgButton').onclick=openBg;
+document.getElementById('closeBg').onclick=closeBg;
+
+bgModal.addEventListener('click',e=>{
+ if(e.target===bgModal)closeBg();
+});
+
+document.getElementById('chooseBg').onclick=()=>bgFile.click();
+
+bgFile.addEventListener('change',e=>{
+ const file=e.target.files&&e.target.files[0];
+ if(!file)return;
+
+ if(currentBgObjectUrl){
+  URL.revokeObjectURL(currentBgObjectUrl);
+ }
+
+ currentBgObjectUrl=URL.createObjectURL(file);
+ setBackground(currentBgObjectUrl);
+ closeBg();
+});
+
+document.getElementById('applyBgUrl').onclick=()=>{
+ const url=document.getElementById('bgUrl').value.trim();
+
+ if(!url){
+  alert('Hãy dán đường dẫn hình ảnh trước.');
+  return;
+ }
+
+ try{
+  new URL(url);
+  setBackground(url);
+  closeBg();
+ }catch(_){
+  alert('Đường dẫn ảnh chưa hợp lệ.');
+ }
+};
+
+document.getElementById('removeBg').onclick=()=>{
+ if(currentBgObjectUrl){
+  URL.revokeObjectURL(currentBgObjectUrl);
+  currentBgObjectUrl=null;
+ }
+
+ bgFile.value='';
+ document.getElementById('bgUrl').value='';
+ setBackground('');
+ closeBg();
+};
+
+bgOpacity.addEventListener('input',()=>{
+ document.getElementById('opacityValue').textContent=bgOpacity.value+'%';
+ document.documentElement.style.setProperty('--custom-bg-dark',String(Number(bgOpacity.value)/100));
+});
+
+bgBlur.addEventListener('input',()=>{
+ document.getElementById('blurValue').textContent=bgBlur.value+'px';
+ document.documentElement.style.setProperty('--custom-bg-blur',bgBlur.value+'px');
+});
+
+document.getElementById('bgFit').addEventListener('change',()=>{
+ const fit=document.getElementById('bgFit').value;
+
+ document.documentElement.style.setProperty(
+  '--custom-bg-fit',
+  fit==='repeat'?'auto':fit
+ );
+
+ document.documentElement.style.setProperty(
+  '--custom-bg-repeat',
+  fit==='repeat'?'repeat':'no-repeat'
+ );
+});
+
+updateLines();
+</script>
+</body>
+</html>
